@@ -487,3 +487,14 @@ uint32_t format_waypoint(uint8_t heading, uint16_t distance, uint16_t number)
     return value;
 }
 
+/*
+* This is the content of the 0x500A rpm message.
+*/
+uint32_t format_rpm(int16_t rpm1, int16_t rpm2)
+{
+#define RPM_OFFSET                  16
+#define RPM_VALUE_LIMIT             0xFFFF
+    uint32_t value = (((rpm2 & PARAM_VALUE_LIMIT) << RPM_OFFSET) | (rpm1 & PARAM_VALUE_LIMIT));
+    return value;
+}
+

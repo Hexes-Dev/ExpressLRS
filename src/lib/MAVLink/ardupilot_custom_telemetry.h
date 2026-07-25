@@ -106,3 +106,4 @@ uint32_t format_terrain(uint32_t altitude_terrain);
  */
 uint32_t format_waypoint(uint8_t heading, uint16_t distance, uint16_t number);
 
+uint32_t format_rpm(int16_t rpm1, int16_t rpm2);

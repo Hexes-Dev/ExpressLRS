@@ -91,6 +91,10 @@ void convert_mavlink_to_crsf_telem(crsf_addr_e destination, uint8_t *CRSFinBuffe
     static int32_t home_latitude_degE7 = 0;
     static int32_t home_longitude_degE7 = 0;
 
+    // Store rpm in case of separate EFI STATUS messages
+    static int16_t rpm1 = 0;
+    static int16_t rpm2 = 0;
+
     for (uint8_t i = 0; i < count; i++)
     {
         mavlink_message_t msg;
@@ -312,7 +316,37 @@ void convert_mavlink_to_crsf_telem(crsf_addr_e destination, uint8_t *CRSFinBuffe
                 ap_send_crsf_passthrough_single(destination, 0x500D, format_waypoint(high_latency_data.target_heading, high_latency_data.target_distance, high_latency_data.wp_num));
                 break;
             }
+            case MAVLINK_MSG_ID_EFI_STATUS: {
+                uint8_t efi_index = mavlink_msg_efi_status_get_ecu_index(&msg);
+                if (efi_index == 0) {
+                    rpm1 = static_cast<int16_t>(mavlink_msg_efi_status_get_rpm(&msg) / 10);
+                }
+                else if (efi_index == 1) {
+                    rpm2 = static_cast<int16_t>(mavlink_msg_efi_status_get_rpm(&msg) / 10);
+                }
+                else {
+                    // Dont send update for unsupported ECUs
+                    break;
+                }
+                // send rpm to Yaapu Telemetry Script
+                ap_send_crsf_passthrough_single(destination, 0x500A, format_rpm(rpm1, rpm2));
+                break;
             }
+            case MAVLINK_MSG_ID_ESC_STATUS: {
+                uint8_t esc_index = mavlink_msg_esc_status_get_index(&msg);
+                if (esc_index != 0) {
+                    // Dont send update for unsupported ESCs
+                    break;
+                }
+                int32_t rpm_arr[4];
+                mavlink_msg_esc_status_get_rpm(&msg, rpm_arr);
+                rpm1 = static_cast<int16_t>(rpm_arr[0]);
+                rpm2 = static_cast<int16_t>(rpm_arr[1]);
+                // send rpm to Yaapu Telemetry Script
+                ap_send_crsf_passthrough_single(destination, 0x500A, format_rpm(rpm1, rpm2));
+                break;
+            }
+        }
         }
     }
 }
