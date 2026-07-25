@@ -1,6 +1,8 @@
 #include "MAVLink.h"
 
 #include "CRSFRouter.h"
+
+#include "ardupilotmega/mavlink.h"
 #include "common/mavlink.h"
 
 #include "ardupilot_custom_telemetry.h"
@@ -316,13 +318,20 @@ void convert_mavlink_to_crsf_telem(crsf_addr_e destination, uint8_t *CRSFinBuffe
                 ap_send_crsf_passthrough_single(destination, 0x500D, format_waypoint(high_latency_data.target_heading, high_latency_data.target_distance, high_latency_data.wp_num));
                 break;
             }
+            case MAVLINK_MSG_ID_RPM: {
+                rpm1 = mavlink_msg_rpm_get_rpm1(&msg);
+                rpm2 = mavlink_msg_rpm_get_rpm1(&msg);
+                // send rpm to Yaapu Telemetry Script
+                ap_send_crsf_passthrough_single(destination, 0x500A, format_rpm(rpm1, rpm2));
+                break;
+            }
             case MAVLINK_MSG_ID_EFI_STATUS: {
                 uint8_t efi_index = mavlink_msg_efi_status_get_ecu_index(&msg);
                 if (efi_index == 0) {
-                    rpm1 = static_cast<int16_t>(mavlink_msg_efi_status_get_rpm(&msg) / 10);
+                    rpm1 = static_cast<int16_t>(mavlink_msg_efi_status_get_rpm(&msg));
                 }
                 else if (efi_index == 1) {
-                    rpm2 = static_cast<int16_t>(mavlink_msg_efi_status_get_rpm(&msg) / 10);
+                    rpm2 = static_cast<int16_t>(mavlink_msg_efi_status_get_rpm(&msg));
                 }
                 else {
                     // Dont send update for unsupported ECUs
@@ -340,6 +349,15 @@ void convert_mavlink_to_crsf_telem(crsf_addr_e destination, uint8_t *CRSFinBuffe
                 }
                 int32_t rpm_arr[4];
                 mavlink_msg_esc_status_get_rpm(&msg, rpm_arr);
+                rpm1 = static_cast<int16_t>(rpm_arr[0]);
+                rpm2 = static_cast<int16_t>(rpm_arr[1]);
+                // send rpm to Yaapu Telemetry Script
+                ap_send_crsf_passthrough_single(destination, 0x500A, format_rpm(rpm1, rpm2));
+                break;
+            }
+            case MAVLINK_MSG_ID_ESC_TELEMETRY_1_TO_4: {
+                uint16_t rpm_arr[4];
+                mavlink_msg_esc_telemetry_1_to_4_get_rpm(&msg, rpm_arr);
                 rpm1 = static_cast<int16_t>(rpm_arr[0]);
                 rpm2 = static_cast<int16_t>(rpm_arr[1]);
                 // send rpm to Yaapu Telemetry Script
