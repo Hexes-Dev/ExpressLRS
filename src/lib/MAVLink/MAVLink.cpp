@@ -341,20 +341,6 @@ void convert_mavlink_to_crsf_telem(crsf_addr_e destination, uint8_t *CRSFinBuffe
                 ap_send_crsf_passthrough_single(destination, 0x500A, format_rpm(rpm1, rpm2));
                 break;
             }
-            case MAVLINK_MSG_ID_ESC_STATUS: {
-                uint8_t esc_index = mavlink_msg_esc_status_get_index(&msg);
-                if (esc_index != 0) {
-                    // Dont send update for unsupported ESCs
-                    break;
-                }
-                int32_t rpm_arr[4];
-                mavlink_msg_esc_status_get_rpm(&msg, rpm_arr);
-                rpm1 = static_cast<int16_t>(rpm_arr[0]);
-                rpm2 = static_cast<int16_t>(rpm_arr[1]);
-                // send rpm to Yaapu Telemetry Script
-                ap_send_crsf_passthrough_single(destination, 0x500A, format_rpm(rpm1, rpm2));
-                break;
-            }
             case MAVLINK_MSG_ID_ESC_TELEMETRY_1_TO_4: {
                 uint16_t rpm_arr[4];
                 mavlink_msg_esc_telemetry_1_to_4_get_rpm(&msg, rpm_arr);
